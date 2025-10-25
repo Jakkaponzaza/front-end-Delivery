@@ -1,0 +1,95 @@
+-- WARNING: This schema is for context only and is not meant to be run.
+-- Table order and constraints may not be valid for execution.
+
+CREATE TABLE public.delivery (
+  delivery_id integer NOT NULL DEFAULT nextval('delivery_delivery_id_seq'::regclass),
+  parcel_id integer NOT NULL,
+  rider_id integer,
+  status smallint NOT NULL DEFAULT 1,
+  updated_at timestamp with time zone,
+  created_at timestamp with time zone DEFAULT now(),
+  pickup_image character varying,
+  delivery_image character varying,
+  estimated_distance numeric,
+  estimated_duration numeric,
+  route_geometry text,
+  pickup_latitude numeric,
+  pickup_longitude numeric,
+  pickup_address text,
+  delivery_latitude numeric,
+  delivery_longitude numeric,
+  delivery_address text,
+  CONSTRAINT delivery_pkey PRIMARY KEY (delivery_id),
+  CONSTRAINT delivery_parcel_id_fkey FOREIGN KEY (parcel_id) REFERENCES public.parcels(parcel_id),
+  CONSTRAINT delivery_rider_id_fkey FOREIGN KEY (rider_id) REFERENCES public.riders(rider_id)
+);
+CREATE TABLE public.geocoding_cache (
+  id bigint NOT NULL DEFAULT nextval('geocoding_cache_id_seq'::regclass),
+  query_text character varying NOT NULL,
+  query_type character varying NOT NULL CHECK (query_type::text = ANY (ARRAY['search'::character varying, 'reverse'::character varying]::text[])),
+  latitude numeric,
+  longitude numeric,
+  formatted_address text,
+  place_data jsonb,
+  created_at timestamp with time zone DEFAULT now(),
+  expires_at timestamp with time zone DEFAULT (now() + '24:00:00'::interval),
+  CONSTRAINT geocoding_cache_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.parcels (
+  parcel_id integer NOT NULL DEFAULT nextval('parcels_parcel_id_seq'::regclass),
+  sender_id integer NOT NULL,
+  receiver_id integer NOT NULL,
+  description text,
+  status smallint NOT NULL DEFAULT 1,
+  created_at timestamp with time zone,
+  updated_at timestamp with time zone,
+  CONSTRAINT parcels_pkey PRIMARY KEY (parcel_id),
+  CONSTRAINT parcels_sender_id_fkey FOREIGN KEY (sender_id) REFERENCES public.users(user_id),
+  CONSTRAINT parcels_receiver_id_fkey FOREIGN KEY (receiver_id) REFERENCES public.users(user_id)
+);
+CREATE TABLE public.rider_locations (
+  id bigint NOT NULL DEFAULT nextval('rider_locations_id_seq'::regclass),
+  rider_id integer NOT NULL UNIQUE,
+  latitude numeric NOT NULL,
+  longitude numeric NOT NULL,
+  accuracy numeric,
+  heading numeric,
+  speed numeric,
+  altitude numeric,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT rider_locations_pkey PRIMARY KEY (id),
+  CONSTRAINT fk_rider_locations_rider_id FOREIGN KEY (rider_id) REFERENCES public.riders(rider_id)
+);
+CREATE TABLE public.riders (
+  rider_id integer NOT NULL DEFAULT nextval('riders_rider_id_seq'::regclass),
+  name character varying NOT NULL,
+  phone character varying NOT NULL,
+  profile_image character varying,
+  location jsonb,
+  vehicle_image character varying,
+  license_plate character varying,
+  password text,
+  CONSTRAINT riders_pkey PRIMARY KEY (rider_id)
+);
+CREATE TABLE public.user_address (
+  address_id integer NOT NULL DEFAULT nextval('user_address_address_id_seq'::regclass),
+  member_id integer NOT NULL,
+  address_text character varying NOT NULL,
+  latitude numeric,
+  longitude numeric,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  formatted_address text,
+  place_id character varying,
+  address_type character varying DEFAULT 'manual'::character varying,
+  CONSTRAINT user_address_pkey PRIMARY KEY (address_id),
+  CONSTRAINT user_address_member_id_fkey FOREIGN KEY (member_id) REFERENCES public.users(user_id)
+);
+CREATE TABLE public.users (
+  user_id integer NOT NULL DEFAULT nextval('users_user_id_seq'::regclass),
+  username character varying NOT NULL UNIQUE,
+  password character varying NOT NULL,
+  phone character varying NOT NULL,
+  profile_image character varying,
+  CONSTRAINT users_pkey PRIMARY KEY (user_id)
+);
